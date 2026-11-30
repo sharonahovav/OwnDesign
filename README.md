@@ -63,8 +63,30 @@ supabase config push      # applies the auth settings declared in supabase/confi
 `supabase/config.toml` currently holds **development** values: email confirmation is off and the
 site URL is `localhost:5500`. Production needs confirmation on, custom SMTP, and its own URLs.
 
+## Deploy (Railway)
+
+One Railway project with two services, both built from this repository:
+
+| Service | Root directory | Config file | Build |
+|---|---|---|---|
+| backend | `/backend` | `/backend/railway.json` | Railpack (Python 3.13 from `railpack.json`, dependencies from `uv.lock`), health check `/health` |
+| frontend | `/frontend` | `/frontend/railway.json` | `frontend/Dockerfile`: Caddy serving the static site, health check `/` |
+
+Railway does not look for the config file inside the root directory, so set each service's config
+path to the absolute path above. Each service redeploys only when files under its own folder change.
+
+Variables (names only; values live in Railway, never in the repository):
+
+- backend: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ALLOWED_ORIGINS`
+  (the frontend's https origin), `OPENAI_API_KEY`, `OPENAI_MODEL`.
+- frontend: `API_URL` (the backend's https origin), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`.
+  At start, `frontend/deploy/write-config.sh` writes `js/config.js` from these and refuses to start
+  when one is missing, is not a bare https origin, or is a secret key.
+
+`PORT` is set by Railway. Branches: `dev` deploys to the `dev` environment, `main` to `production`.
+
 ## Not in Phase 1
 
 Design brief, moodboards, AI consultant, renderings, budget, dossier, messaging and tasks, studio
 branding, invitation emails (the designer copies an invite link), per-project team permissions,
-Railway deployment files, rate limiting, subscriptions and credits.
+rate limiting, subscriptions and credits.
