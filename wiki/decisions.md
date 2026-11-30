@@ -15,6 +15,11 @@ Each line: the decision, who made it, why. Dates are in [log.md](log.md).
 - **Tests run in GitHub Actions**, the Supabase-backed ones included. The three Supabase values are kept as secrets of the GitHub environment `ci`; this is the one approved exception to "secrets only in git-ignored files".
 - **A separate Supabase secret key for CI**, created and entered by the user, so it can be revoked without breaking local work.
 - **The CI check reports only.** No branch protection for now.
+- **Railway hosting** (2026-11-30): project Atelier from the owner's fork, environment `dev` from branch `dev`,
+  `production` from `main`, services `frontend` and `backend`, managed with the Railway CLI. Production uses the
+  dev Supabase project for now; the OpenAI key is set in both environments; the fork's `main` follows `dev`.
+  Secrets stay as plain backend variables, not sealed ([deployment.md](deployment.md)).
+- **The fork's CI uses the same Supabase values as `backend/.env`** (2026-11-30), not a separate CI key.
 
 
 ## By Claude (open to change)
@@ -29,6 +34,9 @@ Each line: the decision, who made it, why. Dates are in [log.md](log.md).
 - **Images go through the backend**, not directly to storage, so type, size, count and access are checked in one place.
 - **Later-phase widgets shown in Stitch are left out** (AI advisor, credits, budget, compliance badges) so the UI shows no fake data.
 - **Pull requests never get secrets**; the full suite runs on push to `dev`/`main` only ([testing.md](testing.md)). Came out of the security review of the CI plan.
+- **Railway config as code in `.railway/railway.ts`**, not `railway.json` (deprecated, not read for new
+  services). **Frontend served by Caddy** with `config.js` generated at start, so the same image works in every
+  environment and the CSP can name each environment's API ([deployment.md](deployment.md)).
 
 ## From merged pull requests
 

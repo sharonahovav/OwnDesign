@@ -46,8 +46,13 @@ designer work on the same floor plan. AI assistance comes in later phases.
 ## Not built yet
 
 Renderings, budget, dossier,
-messaging and tasks, saved and applied studio branding, invitation emails, per-project team permissions, deployment,
+messaging and tasks, saved and applied studio branding, invitation emails, per-project team permissions,
 rate limiting, subscriptions and credits.
+
+## Deployed
+
+On Railway since 2026-11-30: environments `dev` and `production`, services `frontend` and `backend`
+([deployment.md](deployment.md)).
 
 ## Next
 

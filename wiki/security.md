@@ -75,6 +75,15 @@ served locally. The three vendored files are byte for byte the published npm pac
 compared at merge time). The guard against oversized plans counts wall cuts, not boxes: the largest plan the
 server accepts still makes the viewer's own tab sluggish ([open-items.md](open-items.md)).
 
+## Review of the Railway deployment (2026-11-30)
+
+`security-review` on the branch's commits twice (deployment files, then IaC and fixes): no finding. The code
+review found that a legacy JWT secret key would pass the "secret key refused" check of `write-config.sh`; fixed by
+accepting only `sb_publishable_` keys. In place: the image serves only the static site, the generated
+`config.js` cannot carry quotes or newlines, Caddy's admin API is off, the header CSP limits `connect-src` per
+environment (closes the open item), secrets reach Railway through stdin only. Details and remaining low items:
+[deployment.md](deployment.md), [open-items.md](open-items.md).
+
 ## Every stage
 
 Run the `security-review` skill on the branch's local commits before pushing (`CLAUDE.md`, step 7), and add

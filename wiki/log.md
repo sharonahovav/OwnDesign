@@ -191,3 +191,13 @@ and the comparison and the 3D walkthrough can be open at once. No security findi
 reads through RLS. Its wiki recorded "the app is for customers, not internal designers" as the user's decision;
 not adopted. A comment on the pull request lists what blocks it; its base was changed from `main` to `dev`.
 Nothing of it is on `dev`.
+
+## [2026-11-30] infra | Railway deployment: environments dev and production
+Project Atelier on Railway from the owner's fork: services `frontend` (Caddy, generated `config.js`, header CSP)
+and `backend` (Railpack, uvicorn), environment `dev` from `dev`, `production` from `main`, configured in
+`.railway/railway.ts`. Supabase auth redirect URLs pushed after approval. Fork `ci` secrets added; fork `main`
+fast-forwarded to `dev`. Tests: backend 229 passed (11 opt-in skipped), frontend 57, deployed journey on dev 11
+passed, fork CI green. Security review twice, no finding; code review's JWT-key finding fixed. Automatic deploys
+do not fire yet (manual `railway redeploy`). Commits `316f577`..`79334ca`. Pages: [deployment](deployment.md),
+[open-items](open-items.md), [security](security.md), [testing](testing.md), [decisions](decisions.md),
+[overview](overview.md), [index](index.md).

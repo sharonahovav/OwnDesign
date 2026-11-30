@@ -20,6 +20,8 @@ First E2E run needs `uv run playwright install chromium`. Integration and E2E te
 | `frontend/tests/plan.test.js` | unit | plan functions: add, move, remove, undo, rooms from the wizard |
 | `frontend/tests/studio.test.js` | unit, edge | dashboard metrics, activity sentences, project filter |
 | `frontend/tests/plan3d.test.js` | unit, edge | 3D wall boxes, doors, windows, overlapping walls, collision, sharp corners, oversized plans |
+| `backend/tests/test_deploy_config.py` | unit, edge | `write-config.sh` (missing, empty, malformed URLs and keys, secret key and JWT refused, length bounds, old file kept on failure), Caddyfile headers, `.railway/railway.ts` |
+| `backend/tests/test_e2e_deployed.py` | end to end, opt-in | a deployed environment: health, generated config, headers, unserved files, CORS, browser journey with zero CSP violations ([deployment.md](deployment.md)) |
 
 ## Required after every change
 
@@ -53,6 +55,11 @@ the environment ("not allowed to deploy to ci"), with no step run; with the secr
 failed in its first step. Not yet seen: a green `backend` run. It waits for the CI secret key.
 
 ## Last result
+
+2026-11-30, Railway deployment: backend 229 passed, 11 skipped (the opt-in deployed module), frontend 57
+passed, locally. `test_e2e_deployed.py` against Railway dev: 11 passed. Fork CI green after its `ci` secrets
+were added; one earlier run failed because the deployed journey ran at the same time against the same Supabase
+project and its cleanup deleted the CI run's test account.
 
 2026-11-26, after merging pull requests #9, #8 and #14: backend 100 passed (9 browser tests; the guest journey
 now also walks in 3D), frontend 57 passed, locally. On GitHub: `frontend` green, `backend` not yet run to the

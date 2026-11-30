@@ -53,13 +53,26 @@ Studio branding, project dossier and export, 3D renderings: designs are in
 
 - Turn email confirmation on and configure SMTP. While it is off, someone can register with another person's address and it is shown to the designer as the client's email.
 - Rate limiting on the API.
-- `connect-src` in the content security policy, per environment.
-- Railway deployment files and environments.
 - Sign-out does not invalidate an already issued token before it expires.
+
+## Deployment ([deployment.md](deployment.md))
+
+- **Automatic deploys on push do not fire**; deploys are started with `railway redeploy --from-source`. Check the
+  Railway GitHub app's access to the fork and the services' auto-deploy setting.
+- Production shares the dev Supabase project (the owner's choice for now). Production needs its own project,
+  email confirmation and custom SMTP (`supabase/config.toml` holds development values).
+- The Supabase secret key and the OpenAI key are plain, readable Railway variables (the owner's choice); sealing
+  them in the dashboard is optional.
+- The vision models (cut-outs, on `moodboard-cutouts`) are not fetched in the backend build; add
+  `scripts.fetch_models` to the build when that branch merges.
+- Lower: the frontend container runs as root (Caddy image default); HSTS without `includeSubDomains`; uvicorn
+  trusts forwarded headers from any address, which matters only if IP-based logic is added.
 
 ## CI
 
-- **The CI secret key is not set yet**, so `backend` fails in its first step. The user creates a secret key named `ci` in Supabase and stores it as `SUPABASE_SECRET_KEY` in the environment `ci`.
+- **CI secrets:** upstream uses a separate Supabase secret key named `ci`. The fork's `ci` environment holds the
+  same three values as `backend/.env`, copied by the owner's choice on 2026-11-30; a separate key would let it be
+  revoked alone.
 - Make the check required on `main` after some stable runs.
 - A separate Supabase project for CI: today CI and local runs share the dev project and delete each other's test accounts.
 - Repository settings: allow-list the three actions and require pinning by hash.
