@@ -1,0 +1,9 @@
+{
+  "name": "atelier-railway-config",
+  "private": true,
+  "description": "Railway infrastructure as code for Atelier (see railway.ts).",
+  "type": "module",
+  "dependencies": {
+    "railway": "^3.19.1"
+  }
+}
