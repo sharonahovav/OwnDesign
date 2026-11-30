@@ -5,7 +5,7 @@ project_id = "OwnDesign"
 [auth]
 # Where confirmation / recovery links send people. Per-environment: change before pushing to production.
 site_url = "http://localhost:5500"
-additional_redirect_urls = ["http://localhost:5500/auth.html", "http://127.0.0.1:5500/auth.html"]
+additional_redirect_urls = ["http://localhost:5500/auth.html", "http://127.0.0.1:5500/auth.html", "https://frontend-dev-dafd1794.up.railway.app/auth.html", "https://frontend-production-fdfff001.up.railway.app/auth.html"]
 minimum_password_length = 8
 
 [auth.email]
