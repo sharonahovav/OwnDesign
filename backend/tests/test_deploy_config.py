@@ -272,14 +272,24 @@ def test_dockerfile_pins_caddy_and_runs_the_script_first():
 def test_backend_railway_config():
     import json
 
-    backend = Path(__file__).resolve().parents[1]
-    config = json.loads((backend / "railway.json").read_text(encoding="utf-8"))
-    assert config["build"]["builder"] == "RAILPACK"
-    assert config["deploy"]["healthcheckPath"] == "/health"
-    assert config["deploy"]["restartPolicyType"] == "ON_FAILURE"
-    start = config["deploy"]["startCommand"]
+    repo = Path(__file__).resolve().parents[2]
+    # Railway reads service settings from the IaC file; the legacy railway.json is gone.
+    assert not (repo / "backend" / "railway.json").exists()
+    assert not (repo / "frontend" / "railway.json").exists()
+    text = (repo / ".railway" / "railway.ts").read_text(encoding="utf-8")
+    backend = text[text.index('service("backend"') : text.index('service("frontend"')]
+    assert 'rootDirectory: "/backend"' in backend
+    assert 'builder: "RAILPACK"' in backend
+    assert 'healthcheckPath: "/health"' in backend
+    assert 'restartPolicyType: "ON_FAILURE"' in backend
+    assert 'watchPatterns: ["/backend/**"]' in backend
+    start = backend[backend.index("startCommand:") : backend.index("healthcheckPath")]
     # Run through sh so $PORT expands whatever way Railway launches the command.
-    assert start.startswith("sh -c ") and '"${PORT:-8000}"' in start and "app.main:app" in start
+    assert "sh -c " in start and '${PORT:-8000}' in start and "app.main:app" in start
+    # Secrets stay out of source: Railway keeps their values.
+    for name in ["SUPABASE_SECRET_KEY", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_URL"]:
+        assert f"{name}: preserve()" in backend
+    assert "sb_secret_" not in text and "sk-" not in text
     # Python is pinned for Railpack only: a .python-version file would also move the local uv venv.
-    railpack = json.loads((backend / "railpack.json").read_text(encoding="utf-8"))
+    railpack = json.loads((repo / "backend" / "railpack.json").read_text(encoding="utf-8"))
     assert railpack["packages"]["python"] == "3.13"
