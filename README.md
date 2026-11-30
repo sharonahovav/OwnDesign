@@ -65,25 +65,37 @@ site URL is `localhost:5500`. Production needs confirmation on, custom SMTP, and
 
 ## Deploy (Railway)
 
-One Railway project with two services, both built from this repository:
+One Railway project with two services, both built from this repository. The whole setup is code in
+`.railway/railway.ts` (services, builds, health checks, branches and variable names):
 
-| Service | Root directory | Config file | Build |
-|---|---|---|---|
-| backend | `/backend` | `/backend/railway.json` | Railpack (Python 3.13 from `railpack.json`, dependencies from `uv.lock`), health check `/health` |
-| frontend | `/frontend` | `/frontend/railway.json` | `frontend/Dockerfile`: Caddy serving the static site, health check `/` |
+```bash
+cd .railway
+railway config plan --environment dev          # show what would change, changes nothing
+railway config apply --environment dev         # apply it; same for --environment production
+```
 
-Railway does not look for the config file inside the root directory, so set each service's config
-path to the absolute path above. Each service redeploys only when files under its own folder change.
+| Service | Root directory | Build |
+|---|---|---|
+| backend | `/backend` | Railpack (Python 3.13 from `railpack.json`, dependencies from `uv.lock`), health check `/health` |
+| frontend | `/frontend` | `frontend/Dockerfile`: Caddy serving the static site, health check `/` |
+
+Branches: `dev` deploys to the `dev` environment, `main` to `production`. Each service redeploys only
+when files under its own folder change.
 
 Variables (names only; values live in Railway, never in the repository):
 
 - backend: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ALLOWED_ORIGINS`
-  (the frontend's https origin), `OPENAI_API_KEY`, `OPENAI_MODEL`.
-- frontend: `API_URL` (the backend's https origin), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`.
-  At start, `frontend/deploy/write-config.sh` writes `js/config.js` from these and refuses to start
-  when one is missing, is not a bare https origin, or is a secret key.
+  (the frontend's https origin, set by `railway.ts`), `OPENAI_API_KEY`, `OPENAI_MODEL`.
+- frontend: `API_URL` (the backend's https origin, set by `railway.ts`), `SUPABASE_URL`,
+  `SUPABASE_PUBLISHABLE_KEY` (the `sb_publishable_...` key). At start,
+  `frontend/deploy/write-config.sh` writes `js/config.js` from these and refuses to start when one is
+  missing, is not a bare https origin, or is not a publishable key.
+- `SUPABASE_URL` must be the same origin in the backend and the frontend of an environment.
 
-`PORT` is set by Railway. Branches: `dev` deploys to the `dev` environment, `main` to `production`.
+Variables are owned by `railway.ts` (`variables: { managed: true }`): a variable that is not declared
+there is planned for deletion on the next apply. Secret values are set with the Railway CLI and
+declared in `railway.ts` with `preserve()`, which keeps the value Railway holds; `OPENAI_API_KEY` is
+declared that way. A new variable must be added to `railway.ts` first. `PORT` is set by Railway.
 
 ## Not in Phase 1
 
