@@ -1,6 +1,7 @@
 # Static file server for the frontend container (Railway). {$VAR} is replaced from the environment
 # when Caddy loads this file; deploy/write-config.sh has already validated API_URL and SUPABASE_URL,
 # so they are bare https origins and cannot break the header below.
+# Pushes to dev and main deploy this service automatically (Railway GitHub app).
 {
 	admin off
 	auto_https off
