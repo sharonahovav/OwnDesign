@@ -228,3 +228,42 @@ def test_unwritable_output_fails(tmp_path):
     env = {**os.environ, **VALID, "CONFIG_OUT": str(tmp_path / "missing-dir" / "config.js")}
     result = subprocess.run([SH, str(SCRIPT)], env=env, capture_output=True, text=True, timeout=30)
     assert result.returncode != 0
+
+
+# Static checks of the files around the script; the container itself is built only on Railway.
+FRONTEND = SCRIPT.parents[1]
+
+
+def test_caddyfile_sets_the_security_headers():
+    text = (FRONTEND / "Caddyfile").read_text(encoding="utf-8")
+    csp = re.search(r'Content-Security-Policy "([^"]+)"', text).group(1)
+    for directive in [
+        "script-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "frame-ancestors 'none'",
+        "connect-src 'self' {$API_URL} {$SUPABASE_URL}",
+    ]:
+        assert directive in csp
+    assert "unsafe-eval" not in csp and "script-src 'self';" in csp
+    assert 'X-Content-Type-Options "nosniff"' in text
+    assert 'Referrer-Policy "strict-origin-when-cross-origin"' in text
+    assert "-Server" in text
+    assert 'header /js/config.js Cache-Control "no-cache"' in text
+    assert not re.search(r"^\s*(file_server\s+)?browse\b", text, re.M)
+    assert ":{$PORT" in text
+
+
+def test_every_page_keeps_its_meta_csp():
+    # The header adds to each page's own policy; a page without one would lose it on local runs.
+    for page in FRONTEND.glob("*.html"):
+        assert "script-src 'self'; object-src 'none'; base-uri 'self'" in page.read_text(encoding="utf-8"), page.name
+
+
+def test_dockerfile_pins_caddy_and_runs_the_script_first():
+    text = (FRONTEND / "Dockerfile").read_text(encoding="utf-8")
+    assert re.search(r"^FROM caddy:\d+\.\d+\.\d+-alpine$", text, re.M)
+    assert 'CMD ["/usr/local/bin/write-config.sh", "caddy", "run"' in text
+    assert "rm -f /srv/js/config.js" in text
+    ignored = (FRONTEND / ".dockerignore").read_text(encoding="utf-8").split()
+    assert {"node_modules", "tests", "js/config.js"} <= set(ignored)

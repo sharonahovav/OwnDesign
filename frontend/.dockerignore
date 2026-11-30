@@ -1,0 +1,7 @@
+# Only what the Dockerfile copies belongs in the build context.
+node_modules
+tests
+js/config.js
+.impeccable
+.git
+*.md

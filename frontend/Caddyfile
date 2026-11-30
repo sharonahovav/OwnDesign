@@ -1,0 +1,29 @@
+# Static file server for the frontend container (Railway). {$VAR} is replaced from the environment
+# when Caddy loads this file; deploy/write-config.sh has already validated API_URL and SUPABASE_URL,
+# so they are bare https origins and cannot break the header below.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+	file_server
+
+	header {
+		-Server
+		# Mirrors each page's meta CSP and adds what a header can enforce. connect-src: the API and
+		# Supabase Auth (supabase-js is used for sign-in only, no realtime). img-src: Supabase Storage
+		# signed URLs, and blob: for the logo preview on the branding page. Fonts: Google Fonts.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; connect-src 'self' {$API_URL} {$SUPABASE_URL}; img-src 'self' data: blob: {$SUPABASE_URL}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	# Written at container start, so a browser must revalidate it after every deploy.
+	header /js/config.js Cache-Control "no-cache"
+}
