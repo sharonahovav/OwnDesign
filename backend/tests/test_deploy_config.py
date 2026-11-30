@@ -124,6 +124,22 @@ BAD_URLS = [
     " https://api.example.com",
     "javascript:alert(1)",
     "http://127.0.0.1:8000",
+    # Host must be dot-separated DNS labels: letters and digits, hyphens only inside a label.
+    "https://.",
+    "https://-",
+    "https://a..b",
+    "https://.api.example.com",
+    "https://api.example.com.",
+    "https://-api.example.com",
+    "https://api-.example.com",
+    "https://api.-example.com",
+    "https://api_x.example.com",
+    # Port must be 1-65535, without a leading zero.
+    "https://api.example.com:0",
+    "https://api.example.com:65536",
+    "https://api.example.com:99999",
+    "https://api.example.com:08443",
+    "https://api.example.com:",
 ]
 
 
@@ -135,7 +151,18 @@ def test_malformed_url_is_refused_without_echoing_it(tmp_path, name, value):
     assert_refused(result, out, name, marker)
 
 
-@pytest.mark.parametrize("value", ["https://api.example.com:8443", "https://a-b.c-d.example.com"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "https://api.example.com:8443",
+        "https://a-b.c-d.example.com",
+        "https://api.example.com:1",
+        "https://api.example.com:65535",
+        "https://a.b",
+        "https://a--b.example.com",
+        "https://localhost",
+    ],
+)
 def test_url_with_port_or_hyphens_is_accepted(tmp_path, value):
     result, out = run(tmp_path, overrides={"API_URL": value})
     assert result.returncode == 0, result.stderr
@@ -153,14 +180,31 @@ BAD_KEYS = [
     "abc$def",
     "abc\\def",
     "sb_secret_AbC123",
-    "a" * 513,
+    "sb_publishable_" + "a" * 498,  # 513 characters
+    # Only the prefixed publishable key is accepted: no legacy JWT anon key, no unprefixed value.
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiJ9.c2lnbmF0dXJl",
+    "AbC123xyz",
+    "sb_publishable_",
+    "xsb_publishable_AbC123",
+    "\r",
+    " sb_publishable_AbC123",
+    "sb_publishable_AbC123 ",
+    "sb_publishable_AbC123\r",
 ]
 
 
 @pytest.mark.parametrize("value", BAD_KEYS)
 def test_malformed_key_is_refused_without_echoing_it(tmp_path, value):
     result, out = run(tmp_path, overrides={"SUPABASE_PUBLISHABLE_KEY": value})
-    assert_refused(result, out, "SUPABASE_PUBLISHABLE_KEY", value)
+    assert_refused(result, out, "SUPABASE_PUBLISHABLE_KEY", value.strip())
+
+
+@pytest.mark.parametrize("value", ["eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.c2ln", "AbC123xyz"])
+def test_unprefixed_key_message_names_the_variable_only(tmp_path, value):
+    result, _ = run(tmp_path, overrides={"SUPABASE_PUBLISHABLE_KEY": value})
+    assert result.returncode != 0
+    assert "SUPABASE_PUBLISHABLE_KEY" in result.stderr and "publishable key" in result.stderr
+    assert value not in result.stdout + result.stderr
 
 
 def test_secret_key_is_named_as_the_reason(tmp_path):
@@ -169,9 +213,10 @@ def test_secret_key_is_named_as_the_reason(tmp_path):
     assert "AbC123" not in result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("length", [1, 512])
+@pytest.mark.parametrize("length", [len("sb_publishable_") + 1, 512])
 def test_key_length_bounds_are_accepted(tmp_path, length):
-    key = "k" * length
+    key = "sb_publishable_" + "k" * (length - len("sb_publishable_"))
+    assert len(key) == length
     result, out = run(tmp_path, overrides={"SUPABASE_PUBLISHABLE_KEY": key})
     assert result.returncode == 0, result.stderr
     assert f'supabasePublishableKey: "{key}",' in out.read_text(encoding="utf-8")
@@ -212,6 +257,19 @@ def test_local_http_needs_the_explicit_opt_in(tmp_path, value):
     assert f'apiUrl: "{value}",' in out.read_text(encoding="utf-8")
 
 
+def test_opt_in_allows_a_local_supabase(tmp_path):
+    value = "http://127.0.0.1:54321"
+    result, out = run(tmp_path, overrides={"SUPABASE_URL": value, "ALLOW_INSECURE_LOCAL": "1"})
+    assert result.returncode == 0, result.stderr
+    assert f'supabaseUrl: "{value}",' in out.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("value", ["http://127.0.0.1:0", "http://localhost:65536", "http://localhost:"])
+def test_opt_in_still_checks_the_port(tmp_path, value):
+    result, out = run(tmp_path, overrides={"API_URL": value, "ALLOW_INSECURE_LOCAL": "1"})
+    assert_refused(result, out, "API_URL", value)
+
+
 @pytest.mark.parametrize("value", ["http://example.com", "http://127.0.0.2", "http://localhost.evil.example", "http://localhost/x"])
 def test_opt_in_does_not_allow_other_http_urls(tmp_path, value):
     result, out = run(tmp_path, overrides={"API_URL": value, "ALLOW_INSECURE_LOCAL": "1"})
@@ -225,7 +283,9 @@ def test_opt_in_accepts_only_the_value_1(tmp_path, flag):
 
 
 def test_unwritable_output_fails(tmp_path):
-    env = {**os.environ, **VALID, "CONFIG_OUT": str(tmp_path / "missing-dir" / "config.js")}
+    env = {k: v for k, v in os.environ.items() if k != "ALLOW_INSECURE_LOCAL"}
+    env.update(VALID)
+    env["CONFIG_OUT"] = str(tmp_path / "missing-dir" / "config.js")
     result = subprocess.run([SH, str(SCRIPT)], env=env, capture_output=True, text=True, timeout=30)
     assert result.returncode != 0
 
@@ -250,6 +310,9 @@ def test_caddyfile_sets_the_security_headers():
     assert 'Referrer-Policy "strict-origin-when-cross-origin"' in text
     assert "-Server" in text
     assert 'header /js/config.js Cache-Control "no-cache"' in text
+    # Pages and modules are revalidated after a deploy, so a browser never mixes old and new files.
+    assert re.search(r'^\s*@revalidate path / \*\.html /js/\*$', text, re.M)
+    assert 'header @revalidate Cache-Control "no-cache"' in text
     assert not re.search(r"^\s*(file_server\s+)?browse\b", text, re.M)
     assert ":{$PORT" in text
 
