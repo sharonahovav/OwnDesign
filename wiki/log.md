@@ -201,3 +201,9 @@ passed, fork CI green. Security review twice, no finding; code review's JWT-key 
 do not fire yet (manual `railway redeploy`). Commits `316f577`..`79334ca`. Pages: [deployment](deployment.md),
 [open-items](open-items.md), [security](security.md), [testing](testing.md), [decisions](decisions.md),
 [overview](overview.md), [index](index.md).
+
+## [2026-11-30] test | Deployed journey against production
+`test_e2e_deployed.py` against Railway production (deployed from `main` at `79334ca`): 11 passed, no CSP
+violations or console errors. Auto-deploy checked: source settings correct, Railway GitHub app on the fork is the
+likely missing piece. Fork `main` fast-forwarded to `dev` again (wiki only). Pages: [testing](testing.md),
+[open-items](open-items.md).

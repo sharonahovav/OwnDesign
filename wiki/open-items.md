@@ -57,8 +57,10 @@ Studio branding, project dossier and export, 3D renderings: designs are in
 
 ## Deployment ([deployment.md](deployment.md))
 
-- **Automatic deploys on push do not fire**; deploys are started with `railway redeploy --from-source`. Check the
-  Railway GitHub app's access to the fork and the services' auto-deploy setting.
+- **Automatic deploys on push do not fire**; deploys are started with `railway redeploy --from-source`. The services'
+  source settings are correct (branch per environment, no wait-for-CI), so the likely cause is that the Railway
+  GitHub app is not installed on the fork; the owner installs it for `sharonahovav/OwnDesign`. Note that a push
+  touching neither `/backend/**` nor `/frontend/**` (for example wiki only) never deploys, by the watch patterns.
 - Production shares the dev Supabase project (the owner's choice for now). Production needs its own project,
   email confirmation and custom SMTP (`supabase/config.toml` holds development values).
 - The Supabase secret key and the OpenAI key are plain, readable Railway variables (the owner's choice); sealing

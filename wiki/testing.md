@@ -57,7 +57,7 @@ failed in its first step. Not yet seen: a green `backend` run. It waits for the 
 ## Last result
 
 2026-11-30, Railway deployment: backend 229 passed, 11 skipped (the opt-in deployed module), frontend 57
-passed, locally. `test_e2e_deployed.py` against Railway dev: 11 passed. Fork CI green after its `ci` secrets
+passed, locally. `test_e2e_deployed.py`: 11 passed against Railway dev and 11 passed against production. Fork CI green after its `ci` secrets
 were added; one earlier run failed because the deployed journey ran at the same time against the same Supabase
 project and its cleanup deleted the CI run's test account.
 
