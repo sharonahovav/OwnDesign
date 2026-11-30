@@ -267,3 +267,19 @@ def test_dockerfile_pins_caddy_and_runs_the_script_first():
     assert "rm -f /srv/js/config.js" in text
     ignored = (FRONTEND / ".dockerignore").read_text(encoding="utf-8").split()
     assert {"node_modules", "tests", "js/config.js"} <= set(ignored)
+
+
+def test_backend_railway_config():
+    import json
+
+    backend = Path(__file__).resolve().parents[1]
+    config = json.loads((backend / "railway.json").read_text(encoding="utf-8"))
+    assert config["build"]["builder"] == "RAILPACK"
+    assert config["deploy"]["healthcheckPath"] == "/health"
+    assert config["deploy"]["restartPolicyType"] == "ON_FAILURE"
+    start = config["deploy"]["startCommand"]
+    # Run through sh so $PORT expands whatever way Railway launches the command.
+    assert start.startswith("sh -c ") and '"${PORT:-8000}"' in start and "app.main:app" in start
+    # Python is pinned for Railpack only: a .python-version file would also move the local uv venv.
+    railpack = json.loads((backend / "railpack.json").read_text(encoding="utf-8"))
+    assert railpack["packages"]["python"] == "3.13"
