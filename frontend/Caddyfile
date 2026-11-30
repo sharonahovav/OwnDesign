@@ -26,4 +26,9 @@
 
 	# Written at container start, so a browser must revalidate it after every deploy.
 	header /js/config.js Cache-Control "no-cache"
+
+	# Pages and ES modules are not fingerprinted, so a browser revalidates them (ETag/Last-Modified)
+	# and never mixes files from two deploys. "/" is the index page.
+	@revalidate path / *.html /js/*
+	header @revalidate Cache-Control "no-cache"
 }
