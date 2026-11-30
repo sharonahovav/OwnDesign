@@ -29,6 +29,7 @@ export default defineRailway((ctx) => {
       RAILPACK_PYTHON_VERSION: "3.13",
       // The frontend's https origin in the same environment, resolved by Railway.
       ALLOWED_ORIGINS: "https://${{frontend.RAILWAY_PUBLIC_DOMAIN}}",
+      OPENAI_API_KEY: preserve(),
       OPENAI_MODEL: preserve(),
       SUPABASE_URL: preserve(),
       SUPABASE_PUBLISHABLE_KEY: preserve(),

@@ -350,7 +350,7 @@ def test_backend_railway_config():
     # Run through sh so $PORT expands whatever way Railway launches the command.
     assert "sh -c " in start and '${PORT:-8000}' in start and "app.main:app" in start
     # Secrets stay out of source: Railway keeps their values.
-    for name in ["SUPABASE_SECRET_KEY", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_URL"]:
+    for name in ["SUPABASE_SECRET_KEY", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_URL", "OPENAI_API_KEY"]:
         assert f"{name}: preserve()" in backend
     assert "sb_secret_" not in text and "sk-" not in text
     # Python is pinned for Railpack only: a .python-version file would also move the local uv venv.
